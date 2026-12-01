@@ -1,17 +1,22 @@
 # ---
 # jupyter:
 #   jupytext:
+#     formats: ipynb,py:percent
 #     text_representation:
 #       extension: .py
 #       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.19.5
 #   kernelspec:
-#     display_name: spatchcocking
+#     display_name: Python 3 (ipykernel)
 #     language: python
 #     name: python3
 # ---
 
 # %% [markdown]
 # # 03 — Put the measurements on the surface
+#
+# **Protocol steps 14–16.** The terminal equivalent is `python protocol/measure.py`.
 #
 # Every measurement becomes a **field**: one number at each point of the
 # reference surface. Once it is on the surface, a field is projected to 2D

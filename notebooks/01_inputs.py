@@ -1,17 +1,22 @@
 # ---
 # jupyter:
 #   jupytext:
+#     formats: ipynb,py:percent
 #     text_representation:
 #       extension: .py
 #       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.19.5
 #   kernelspec:
-#     display_name: spatchcocking
+#     display_name: Python 3 (ipykernel)
 #     language: python
 #     name: python3
 # ---
 
 # %% [markdown]
 # # 01 — Are the inputs right?
+#
+# **Protocol steps 7–10.** The terminal equivalent is `python scripts/check_inputs.py`.
 #
 # A wrong input does not crash the pipeline. It gives a map that looks fine and
 # is wrong. This notebook loads the inputs, checks them, and shows them together

@@ -1,17 +1,22 @@
 # ---
 # jupyter:
 #   jupytext:
+#     formats: ipynb,py:percent
 #     text_representation:
 #       extension: .py
 #       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.19.5
 #   kernelspec:
-#     display_name: spatchcocking
+#     display_name: Python 3 (ipykernel)
 #     language: python
 #     name: python3
 # ---
 
 # %% [markdown]
 # # 00 — Is the environment working?
+#
+# **Protocol step 2.** The terminal equivalent is `python notebooks/00_environment.py`.
 #
 # Run this first, once, after
 #
@@ -180,3 +185,5 @@ print("ready" + (" (with warnings above)" if warned else ""))
 # Expected: every test passes or is skipped, in a few minutes.
 #
 # Next: **01 — are the inputs right?**
+
+# %%

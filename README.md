@@ -64,19 +64,20 @@ the dorsal points made for it, without clicking.
 
 ## Notebooks
 
-The same steps, interactively, in `notebooks/`, stored as jupytext `.py` files.
-Open them in Jupyter or Visual Studio Code, or convert one with
-`jupytext --to notebook notebooks/02_mesh.py`. They call the same functions as
-the scripts.
+The same steps, interactively, in `notebooks/`, as Jupyter notebooks (`.ipynb`).
+With the `spatchcocking` environment active, open them with `jupyter lab`, or in
+Visual Studio Code. They call the same functions as the scripts. Each notebook
+also has a `.py` copy with the same cells, paired by jupytext, which is easier to
+read and compare; saving either one in JupyterLab updates the other.
 
-| Notebook | Step |
-|---|---|
-| `00_environment.py` | Is everything installed and working? |
-| `01_inputs.py` | Are the inputs right? |
-| `02_mesh.py` | Mask to reference surface |
-| `03_fields.py` | Every measurement onto the surface |
-| `04_spatchcocking.py` | Medial axis, dorsal points, straighten, unwrap |
-| `05_figure_plots.py` | Every map, the dorsal check, and pooling |
+| Notebook | Protocol steps | Same as | What it does |
+|---|---|---|---|
+| `00_environment.ipynb` | 2 | `python notebooks/00_environment.py` | Is everything installed and working? |
+| `01_inputs.ipynb` | 7–10 | `python scripts/check_inputs.py` | Are the inputs right? |
+| `02_mesh.ipynb` | 11–13 | `python protocol/build_surface.py` | Mask to reference surface |
+| `03_fields.ipynb` | 14–16 | `python protocol/measure.py` | Every measurement onto the surface |
+| `04_spatchcocking.ipynb` | 17–20 | `python protocol/pick_dorsal_points.py`, `python protocol/unwrap.py` | Medial axis, dorsal points, straighten, unwrap |
+| `05_figure_plots.ipynb` | 21–25 | `python protocol/show_map.py`, `python protocol/pool_maps.py` | Every map, the dorsal check, and pooling |
 
 ## Voxel size is always given, never read
 

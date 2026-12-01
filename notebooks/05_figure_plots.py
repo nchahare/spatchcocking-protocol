@@ -1,17 +1,22 @@
 # ---
 # jupyter:
 #   jupytext:
+#     formats: ipynb,py:percent
 #     text_representation:
 #       extension: .py
 #       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.19.5
 #   kernelspec:
-#     display_name: spatchcocking
+#     display_name: Python 3 (ipykernel)
 #     language: python
 #     name: python3
 # ---
 
 # %% [markdown]
 # # 05 — Every map
+#
+# **Protocol steps 21–25.** The terminal equivalents are `python protocol/show_map.py` and `python protocol/pool_maps.py`.
 #
 # Notebook 04 drew one field. This draws all of them, from the map notebook 04
 # saved, so each can be checked against the anatomy: one panel per field, in the

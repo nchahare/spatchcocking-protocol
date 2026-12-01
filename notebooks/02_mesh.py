@@ -1,17 +1,22 @@
 # ---
 # jupyter:
 #   jupytext:
+#     formats: ipynb,py:percent
 #     text_representation:
 #       extension: .py
 #       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.19.5
 #   kernelspec:
-#     display_name: spatchcocking
+#     display_name: Python 3 (ipykernel)
 #     language: python
 #     name: python3
 # ---
 
 # %% [markdown]
 # # 02 — From the mask to a surface mesh
+#
+# **Protocol steps 11–13.** The terminal equivalent is `python protocol/build_surface.py`.
 #
 # The reference mask becomes the **reference surface**: a mesh of the outer
 # surface of the neural tube. Every measurement is put on this mesh, and it is

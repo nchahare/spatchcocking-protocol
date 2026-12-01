@@ -1,17 +1,22 @@
 # ---
 # jupyter:
 #   jupytext:
+#     formats: ipynb,py:percent
 #     text_representation:
 #       extension: .py
 #       format_name: percent
+#       format_version: '1.3'
+#       jupytext_version: 1.19.5
 #   kernelspec:
-#     display_name: spatchcocking
+#     display_name: Python 3 (ipykernel)
 #     language: python
 #     name: python3
 # ---
 
 # %% [markdown]
 # # 04 — Spatchcocking: from the 3D surface to a 2D map
+#
+# **Protocol steps 17–20.** The terminal equivalents are `python protocol/pick_dorsal_points.py` and `python protocol/unwrap.py`.
 #
 # The curved tube, with all its fields, becomes a flat map: position around the
 # tube across, with **dorsal at the center**, and position along the tube up, from

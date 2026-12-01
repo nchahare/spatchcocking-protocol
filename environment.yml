@@ -3,9 +3,9 @@
 #   conda env create -f environment.yml
 #   conda activate spatchcocking
 #
-# This installs the scientific stack, the napari viewer, pytest, and this package
-# itself (editable, from the `-e .` line at the bottom), so there is no separate
-# `pip install` step.
+# This installs the scientific stack, the napari viewer, JupyterLab, pytest, and
+# this package itself (editable, from the `-e .` line at the bottom), so there is
+# no separate `pip install` step.
 #
 # Unlike the original pipeline, this environment needs no git checkouts: the one
 # function that required vedo's development branch is vendored in
@@ -28,6 +28,7 @@ dependencies:
   - vtk=9.6.2
   - jupytext=1.19.5
   - ipykernel=6.31.0  # runs the notebooks' cells in an editor such as VS Code
+  - jupyterlab=4.6.6  # opens the notebooks in a browser: jupyter lab
   - tqdm=4.70.1
   # The viewer for the input check and for the surface inside the image, with its
   # Qt backend.
