@@ -128,7 +128,7 @@ def preprocess_mask(mask,
         print("Removing small objects...")
         # max_size removes components <= its value; min_size removed only those
         # < its value, so min_size - 1 keeps the original threshold.
-        binary_mask = morphology.remove_small_objects(binary_mask, max_size=min_size - 1)
+        binary_mask = _remove_small_objects(binary_mask, max_size=min_size - 1)
         print(f"After cleaning: {np.sum(binary_mask)} voxels")
     
     # Fill holes
@@ -141,13 +141,65 @@ def preprocess_mask(mask,
     if smooth:
         print("Smoothing mask...")
         # Apply slight gaussian smoothing
-        smoothed = filters.gaussian(binary_mask.astype(float), sigma=0.5)
-        binary_mask = smoothed > 0.5
+        binary_mask = _gaussian_threshold(binary_mask, sigma=0.5)
         print(f"After smoothing: {np.sum(binary_mask)} voxels")
     
     return binary_mask
 
 
+def _remove_small_objects(binary_mask, max_size, chunk=1 << 24):
+    """`morphology.remove_small_objects(binary_mask, max_size=max_size)`, leaner.
+
+    skimage labels the mask into int32 (1.45 GB for the 462 x 768 x 1024
+    example) and then calls `np.bincount` on the whole label array, which
+    silently converts it to int64 first - another 2.9 GB - making this the
+    largest step of the mesh build. Here the same labels are counted a chunk at
+    a time, so the int64 copy is chunk-sized.
+
+    The result is identical, not approximate: the same `ndimage.label` call
+    with the same footprint (connectivity 1, skimage's default), the same
+    inclusive `size <= max_size` test, and counting by chunks sums to the same
+    integer counts.
+    """
+    footprint = ndimage.generate_binary_structure(binary_mask.ndim, 1)
+    labels = np.zeros(binary_mask.shape, dtype=np.int32)
+    n = ndimage.label(binary_mask, footprint, output=labels)
+    flat = labels.ravel()
+    sizes = np.zeros(n + 1, dtype=np.int64)
+    for i in range(0, flat.size, chunk):
+        sizes += np.bincount(flat[i:i + chunk], minlength=n + 1)
+    too_small = sizes <= max_size
+    out = np.array(binary_mask, dtype=bool, order="C")   # a C-contiguous copy
+    flat_out = out.ravel()                   # so this is a view, not a copy
+    for i in range(0, flat.size, chunk):
+        flat_out[i:i + chunk][too_small[flat[i:i + chunk]]] = False
+    return out
+
+
+def _gaussian_threshold(binary_mask, sigma=0.5, slab=32):
+    """`filters.gaussian(binary_mask.astype(float), sigma) > 0.5`, in z-slabs.
+
+    The one-shot version holds two float64 copies of the whole stack (5.8 GB
+    for the 462 x 768 x 1024 example) only to threshold them back to bool. Here
+    the same float64 filter runs on one slab of z-planes at a time, with a halo
+    of `radius` planes on each side, so only slab-sized float arrays exist.
+
+    The result is identical, not approximate: skimage's gaussian is
+    scipy's `gaussian_filter(mode='nearest', truncate=4.0)`, which filters one
+    axis at a time, and each output voxel depends only on input voxels within
+    `radius` of it along z. Every interior voxel therefore sees the same inputs
+    in the same order, and at the true top and bottom of the stack the slab
+    has no halo, so 'nearest' pads exactly as it does on the whole stack.
+    """
+    radius = int(4.0 * sigma + 0.5)          # scipy's kernel radius at truncate=4
+    nz = binary_mask.shape[0]
+    out = np.empty(binary_mask.shape, dtype=bool)
+    for z0 in range(0, nz, slab):
+        z1 = min(z0 + slab, nz)
+        a, b = max(z0 - radius, 0), min(z1 + radius, nz)
+        smoothed = filters.gaussian(binary_mask[a:b].astype(float), sigma=sigma)
+        out[z0:z1] = smoothed[z0 - a:z1 - a] > 0.5
+    return out
 
 
 # ==========================================================================
@@ -169,9 +221,11 @@ def extract_mesh_marching_cubes(mask, spacing=(1.0, 1.0, 1.0), level=0.5):
     """
     print("Extracting mesh using marching cubes...")
     
-    # Run marching cubes
+    # Run marching cubes. float32, not float64: skimage's lewiner converts its
+    # input to float32 anyway, and 0 and 1 are exact in both, so a float64
+    # copy (2.9 GB on the example) bought nothing. Output is unchanged.
     vertices, faces, normals, values = measure.marching_cubes(
-        mask.astype(float), 
+        mask.astype(np.float32),
         level=level, 
         spacing=spacing,
         method='lewiner'  # More robust than 'classic'
