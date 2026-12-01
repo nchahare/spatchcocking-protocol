@@ -40,13 +40,124 @@ import sys
 import tempfile
 
 import numpy as np
-from vedo import Line, Mesh, Plotter, Points, Sphere, Text2D
+from vedo import Image, Line, Mesh, Plotter, Points, Sphere, Text2D
 
 from spatchcocking.api import inside_stations, station_radii
 from spatchcocking.frame import dorsal_frame_from_anchors, tangents
 
 NUM_AXIS_POINTS = 25
 MLS_ITERATIONS = 10
+
+CONTROLS = ("Click tube: place point",
+            "Click and drag background: rotate",
+            "Scroll: zoom")
+
+
+# Help sketches, drawn like Figure 1 from the example tube (see dorsal_sketch.json)
+SKETCH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dorsal_sketch.json")
+
+
+def _smooth(points, per_segment=8):
+    """A Catmull-Rom curve through the points, as Figure 1 draws its lines."""
+    p = np.asarray(points, float)
+    n = len(p)
+    get = lambda i: p[min(max(i, 0), n - 1)]  # noqa: E731
+    u = np.linspace(0, 1, per_segment, endpoint=False)[:, None]
+    out = []
+    for i in range(n - 1):
+        a, b, c, e = get(i - 1), get(i), get(i + 1), get(i + 2)
+        c1, c2 = b + (c - a) / 6, c - (e - b) / 6
+        out.append((1 - u) ** 3 * b + 3 * (1 - u) ** 2 * u * c1
+                   + 3 * (1 - u) * u ** 2 * c2 + u ** 3 * c)
+    out.append(p[-1:])
+    return np.vstack(out)
+
+
+def sketch_images():
+    """The help sketch for each stage, as RGBA arrays, or None if it can't be drawn.
+
+    Stage 1 (click the tail): the tube from the side, with an arrow to the tail.
+    Stage 2 (click dorsal points): the tube from the side with the dorsal midline
+    in red, then rotated so the dorsal side faces you, where the midline runs
+    straight down the middle.
+    """
+    try:
+        with open(SKETCH, encoding="utf-8") as f:
+            shapes = json.load(f)
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as mpl
+        from matplotlib.patches import FancyArrowPatch, Polygon
+    except Exception as e:  # the picker works without the sketch
+        print(f"  (no help sketch: {e})")
+        return None
+
+    red, blue, ink, orange, grey = "#c0143c", "#3a7bd5", "#222222", "#ff8c1a", "#555555"
+    c0, c1 = np.array([0x7f, 0x86, 0xee]) / 255, np.array([0xe9, 0xea, 0xff]) / 255
+    g = np.add.outer(np.linspace(0, 1, 200), np.linspace(0, 1, 200)) / 2
+    grad = 1 - 0.45 * (1 - (c0 + g[..., None] * (c1 - c0)))   # Figure 1's fill
+
+    def tube(ax, view, x):
+        o = np.asarray(shapes[view]["outline"], float)
+        off = np.array([x - o[:, 0].min(), -o[:, 1].min()])
+        o = o + off
+        body = Polygon(o, closed=True, fc="none", ec=ink, lw=1.0, alpha=0.6)
+        ax.add_patch(body)
+        im = ax.imshow(grad, extent=(o[:, 0].min(), o[:, 0].max(), o[:, 1].max(),
+                                     o[:, 1].min()), zorder=0)
+        im.set_clip_path(body)
+        a = np.asarray(shapes[view]["axis"], float) + off
+        ax.plot(*a.T, color=blue, lw=1.3, zorder=2)
+        ax.plot(*a[0], "o", color=orange, ms=7, mec=ink, mew=0.5, zorder=4)
+        return o, a, off
+
+    def to_rgba(fig, ax, xmax):
+        ax.set_xlim(-150, xmax)
+        ax.set_ylim(4300, -1000)                    # y down
+        ax.set_aspect("equal")
+        ax.axis("off")
+        fig.patch.set_facecolor("white")
+        fig.canvas.draw()
+        rgba = np.asarray(fig.canvas.buffer_rgba()).copy()
+        mpl.close(fig)
+        return rgba
+
+    video = "First time? Watch Video S1."
+
+    # stage 1: from the side, pointing at the tail
+    fig = mpl.figure(figsize=(3.4, 3.2), dpi=100)
+    ax = fig.add_axes([0, 0, 1, 1])
+    o, a, _ = tube(ax, "side", 0)
+    ax.text(o[:, 0].min(), -900, "Click the tail end first", ha="left", va="top",
+            fontsize=12, weight="bold", color=ink)
+    ax.annotate("tail end", xy=a[0], xytext=(a[0][0] + 900, a[0][1] - 300),
+                color="#b35900", fontsize=11, ha="left", va="center",
+                arrowprops=dict(arrowstyle="-|>", color="#b35900", lw=1.0, mutation_scale=9))
+    ax.text(o[:, 0].min(), 3800, video, fontsize=9, style="italic", color=grey, va="top")
+    first = to_rgba(fig, ax, o[:, 0].max() + 1300)
+
+    # stage 2: from the side with the midline, then rotated so the dorsal side faces you
+    fig = mpl.figure(figsize=(4.6, 3.2), dpi=100)
+    ax = fig.add_axes([0, 0, 1, 1])
+    o1, _, off1 = tube(ax, "side", 0)
+    s = _smooth(np.asarray(shapes["side"]["seam"], float) + off1)
+    ax.plot(*s.T, color=red, lw=2.3, solid_capstyle="round", zorder=3)
+    o2, _, off2 = tube(ax, "dorsal", o1[:, 0].max() + 900)
+    p0, p1 = np.asarray(shapes["dorsal"]["line"], float) + off2
+    ax.plot([p0[0], p1[0]], [p0[1], p1[1]], color=red, lw=2.3, solid_capstyle="round", zorder=3)
+    q = p0 + np.linspace(0.1, 0.9, 4)[:, None] * (p1 - p0)
+    ax.plot(q[:, 0], q[:, 1], "o", color="#e0282e", ms=4, mec=ink, mew=0.4, zorder=4)
+    ax.text((o1[:, 0].min() + o1[:, 0].max()) / 2, -250, "From the side",
+            ha="center", va="bottom", fontsize=11, weight="bold", color=ink)
+    ax.text((o2[:, 0].min() + o2[:, 0].max()) / 2, -250,
+            "Rotate the tube so the\ndorsal side faces you", ha="center", va="bottom",
+            fontsize=11, weight="bold", color=red)
+    ax.add_patch(FancyArrowPatch((o1[:, 0].max() + 80, 1500), (o2[:, 0].min() - 80, 1500),
+                                 connectionstyle="arc3,rad=-0.5", arrowstyle="-|>",
+                                 mutation_scale=10, lw=1.2, color=grey))
+    ax.text(o1[:, 0].min(), 3800, video, fontsize=9, style="italic", color=grey, va="top")
+    second = to_rgba(fig, ax, o2[:, 0].max() + 150)
+    return first, second
 
 
 def fingerprint(mesh):
@@ -153,15 +264,37 @@ def main():
     print(f"fingerprint : {fp}")
     print(f"sidecar     : {out}\n")
     print("1. Click the tail end of the tube.")
-    print("2. Click about five dorsal points along the dorsal midline. The red line shows dorsal.")
-    print("   u undo   c start again   q save\n")
+    print("2. Rotate the tube so the dorsal side faces you.")
+    print("   Click about five dorsal points along the dorsal midline. The red line shows dorsal.")
+    print("   u undo   c start again   q save")
+    print("   " + "   ".join(CONTROLS) + "\n")
 
     idxs, dirs, picked, markers = [], [], [], []
     drawn = {"seam": None, "axis": [], "tail": None}
 
-    plt = Plotter(title=f"Dorsal anchors - {os.path.basename(args.mesh)}", axes=9)
-    banner = Text2D("", pos="top-left", c="k", bg="w", alpha=0.8, s=0.9)
-    note = Text2D("", pos="bottom-left", c="red7", bg="w", alpha=0.8, s=0.8)
+    # wide, so the sketch and the text in the corners leave the tube room
+    plt = Plotter(title=f"Dorsal anchors - {os.path.basename(args.mesh)}", axes=9,
+                  size=(1600, 900))
+    # the instructions, one Text2D per colour stacked line for line, so each line
+    # can take the colour of what it describes (red line, blue axis, orange tail)
+    ink_colors = ("k", "red6", "blue6", "orange6")
+    banner = {c: Text2D("", pos="top-left", c=c, s=0.9,
+                        **({"bg": "w", "alpha": 0.8} if c == "k" else {}))
+              for c in ink_colors}
+
+    def show_lines(lines):
+        for c, t in banner.items():
+            t.text("\n".join(s if col == c else " " for s, col in lines))
+    note = Text2D("", pos="bottom-right", c="red7", bg="w", alpha=0.8, s=0.8)
+    # clicks that miss every object are ignored (on_click), so a drag started
+    # on the background rotates without placing a point
+    help_text = Text2D("\n".join(CONTROLS), pos="bottom-left", c="blue7", bg="w",
+                       alpha=0.8, s=0.9)
+    # one help sketch per stage, swapped in redraw() once the tail is set
+    images = sketch_images()
+    sketches = None if images is None else [
+        Image(im).clone2d(pos="top-right", size=0.9) for im in images]
+    drawn["sketch"] = None
 
     def draw_axis():
         for a in drawn["axis"]:
@@ -189,13 +322,24 @@ def main():
             seam = axis[valid] + frame[valid] * (r * 1.05)[:, None]
             drawn["seam"] = Line(seam, c="red4", lw=6)
             plt.add(drawn["seam"])
+        if sketches is not None:
+            want = sketches[1 if state["tail_set"] else 0]
+            if drawn["sketch"] is not want:
+                if drawn["sketch"] is not None:
+                    plt.remove(drawn["sketch"])
+                plt.add(want)
+                drawn["sketch"] = want
         if not state["tail_set"]:
-            banner.text("1. Click the tail end of the tube.")
+            show_lines([("1. Click the tail end of the tube.", "k"),
+                        ("Blue line: medial axis, with numbered stations", "blue6")])
         else:
-            banner.text(
-                f"2. Click about five dorsal points along the dorsal midline  |  {len(idxs)} placed"
-                "\nThe red line shows dorsal."
-                "\nu undo   c start again   q save")
+            show_lines([
+                ("2. Rotate the tube so the dorsal side faces you.", "k"),
+                (f"Click about five dorsal points along the dorsal midline  |  {len(idxs)} placed", "k"),
+                ("Red line: the dorsal midline from your clicks", "red6"),
+                ("Blue line: medial axis", "blue6"),
+                ("Orange dot: tail end", "orange6"),
+                ("u undo   c start again   q save", "k")])
         plt.render()
 
     def set_tail(p):
@@ -274,7 +418,8 @@ def main():
     plt.add_callback("key_press", on_key)
     draw_axis()
     redraw()
-    plt.show(mesh.c("lightblue").alpha(0.55), banner, note, interactive=True).close()
+    plt.show(mesh.c("lightblue").alpha(0.55), *banner.values(), note, help_text,
+             interactive=True).close()
 
     if not idxs:
         print("\nNo dorsal clicks. Nothing saved.")
