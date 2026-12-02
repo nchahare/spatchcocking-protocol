@@ -50,7 +50,7 @@ example; for your own sample, change that file only.
 
 | Step | Command |
 |---|---|
-| Check the inputs | `python scripts/check_inputs.py` |
+| Check the inputs | `python protocol/check_inputs.py` |
 | Build the reference surface | `python protocol/build_surface.py` |
 | Measure on the surface | `python protocol/measure.py` |
 | Mark the dorsal points | `python protocol/pick_dorsal_points.py` |
@@ -73,7 +73,7 @@ read and compare; saving either one in JupyterLab updates the other.
 | Notebook | Protocol steps | Same as | What it does |
 |---|---|---|---|
 | `00_environment.ipynb` | 2 | `python notebooks/00_environment.py` | Is everything installed and working? |
-| `01_inputs.ipynb` | 7–10 | `python scripts/check_inputs.py` | Are the inputs right? |
+| `01_inputs.ipynb` | 7–10 | `python protocol/check_inputs.py` | Are the inputs right? |
 | `02_mesh.ipynb` | 11–13 | `python protocol/build_surface.py` | Mask to reference surface |
 | `03_fields.ipynb` | 14–16 | `python protocol/measure.py` | Every measurement onto the surface |
 | `04_spatchcocking.ipynb` | 17–20 | `python protocol/pick_dorsal_points.py`, `python protocol/unwrap.py` | Medial axis, dorsal points, straighten, unwrap |

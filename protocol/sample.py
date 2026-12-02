@@ -1,7 +1,7 @@
 """The sample to analyze. Every protocol script reads this file.
 
 Paths are relative to the working directory, the unpacked protocol folder,
-from which the scripts are run, e.g. `python scripts/check_inputs.py`.
+from which the scripts are run, e.g. `python protocol/check_inputs.py`.
 Edit this file for each new sample.
 """
 IMAGE = "data/example_inputs/2025-10-22-12-30-image.tif"  # None if there is no image

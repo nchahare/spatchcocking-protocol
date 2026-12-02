@@ -16,7 +16,7 @@
 # %% [markdown]
 # # 01 — Are the inputs right?
 #
-# **Protocol steps 7–10.** The terminal equivalent is `python scripts/check_inputs.py`.
+# **Protocol steps 7–10.** The terminal equivalent is `python protocol/check_inputs.py`.
 #
 # A wrong input does not crash the pipeline. It gives a map that looks fine and
 # is wrong. This notebook loads the inputs, checks them, and shows them together
