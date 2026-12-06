@@ -72,7 +72,7 @@ read and compare; saving either one in JupyterLab updates the other.
 
 | Notebook | Protocol steps | Same as | What it does |
 |---|---|---|---|
-| `00_environment.ipynb` | 2 | `python notebooks/00_environment.py` | Is everything installed and working? |
+| `00_environment.ipynb` | 2 | `python protocol/check_environment.py` | Is everything installed and working? |
 | `01_inputs.ipynb` | 7–10 | `python protocol/check_inputs.py` | Are the inputs right? |
 | `02_mesh.ipynb` | 11–13 | `python protocol/build_surface.py` | Mask to reference surface |
 | `03_fields.ipynb` | 14–16 | `python protocol/measure.py` | Every measurement onto the surface |

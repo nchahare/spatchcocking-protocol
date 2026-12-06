@@ -16,7 +16,7 @@
 # %% [markdown]
 # # 00 — Is the environment working?
 #
-# **Protocol step 2.** The terminal equivalent is `python notebooks/00_environment.py`.
+# **Protocol step 2.** The terminal equivalent is `python protocol/check_environment.py`.
 #
 # Run this first, once, after
 #
